@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "supersonic_mesh",
+  "version": "${version}",
+  "name": "Supersonic Mesh Shader",
+  "description": "Mesh shader style (meshlet) rendering path for the Supersonic Client. Installed and controlled by the launcher.",
+  "authors": ["Supersonic Client"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.supersonic.mesh.SupersonicMesh"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": ">=1.21",
+    "java": ">=21"
+  }
+}
