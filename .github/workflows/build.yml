@@ -24,13 +24,22 @@ jobs:
       - name: Build the native D3D12 library (dxc compiles the mesh shaders)
         shell: pwsh
         run: |
-          $dxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\dxc.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          $ErrorActionPreference = 'Stop'
+          $dxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\dxc.exe" -ErrorAction SilentlyContinue |
+                 Sort-Object FullName | Select-Object -Last 1
           if (-not $dxc) { throw "dxc.exe not found in the Windows SDK on this runner" }
+          $dxcDir = $dxc.DirectoryName.Replace('\', '/')
           Write-Host "dxc: $($dxc.FullName)"
-          cmake -S native -B native/build -A x64
+
+          cmake -S native -B native/build -A x64 "-DDXC_PATH=$dxcDir"
+          if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
           cmake --build native/build --config Release
+          if ($LASTEXITCODE -ne 0) { throw "cmake build failed" }
+
+          $dll = "native/build/Release/ssm_native.dll"
+          if (-not (Test-Path $dll)) { throw "$dll was not built" }
           New-Item -ItemType Directory -Force -Path src/main/resources/natives/windows-x64 | Out-Null
-          Copy-Item native/build/Release/ssm_native.dll src/main/resources/natives/windows-x64/
+          Copy-Item $dll src/main/resources/natives/windows-x64/
 
       - uses: gradle/actions/setup-gradle@v4
 
