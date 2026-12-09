@@ -11,13 +11,25 @@ file(MAKE_DIRECTORY ${GEN_DIR})
 
 if(WIN32)
     # dxc (DirectX Shader Compiler) turns meshlet.hlsl into signed DXIL; the bytes are embedded in the DLL.
-    # Windows SDK 10.0.20348+ ships dxc.exe + dxil.dll. DXC_PATH can point to a downloaded copy.
-    file(GLOB _sdk_dxc
-        "$ENV{ProgramFiles\(x86\)}/Windows Kits/10/bin/*/x64/dxc.exe"
-        "$ENV{ProgramFiles}/Windows Kits/10/bin/*/x64/dxc.exe")
-    find_program(DXC_EXE dxc HINTS ${DXC_PATH} ${_sdk_dxc})
+    # Windows SDK 10.0.20348+ ships dxc.exe + dxil.dll. DXC_PATH (a folder) can point to another copy.
+    set(_dxc_dirs "")
+    if(DXC_PATH)
+        file(TO_CMAKE_PATH "${DXC_PATH}" _dxc_given)
+        list(APPEND _dxc_dirs "${_dxc_given}")
+    endif()
+    set(_sdk_roots "C:/Program Files (x86)/Windows Kits/10/bin" "C:/Program Files/Windows Kits/10/bin")
+    foreach(_root IN LISTS _sdk_roots)
+        file(GLOB _found "${_root}/*/x64/dxc.exe")
+        list(SORT _found)
+        list(REVERSE _found)                       # newest SDK first
+        foreach(_file IN LISTS _found)
+            get_filename_component(_dir "${_file}" DIRECTORY)
+            list(APPEND _dxc_dirs "${_dir}")
+        endforeach()
+    endforeach()
+    find_program(DXC_EXE NAMES dxc dxc.exe HINTS ${_dxc_dirs})
     if(NOT DXC_EXE)
-        message(FATAL_ERROR "dxc.exe not found. Install the Windows 10/11 SDK (10.0.20348 or newer) or pass -DDXC_PATH=<folder of dxc.exe>.")
+        message(FATAL_ERROR "dxc.exe not found (looked in: ${_dxc_dirs}). Install the Windows 10/11 SDK (10.0.20348 or newer) or pass -DDXC_PATH=<folder of dxc.exe>.")
     endif()
     message(STATUS "Using dxc: ${DXC_EXE}")
 
